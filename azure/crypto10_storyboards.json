@@ -1,0 +1,162 @@
+[
+  {
+    "topic": "How Ethereum account nonces prevent transaction replay",
+    "title": "Ethereum's Tiny Counter Stops Duplicate Payments #shorts",
+    "card_title": "THE REPLAY COUNTER",
+    "topic_label": "ETHEREUM",
+    "reference": "https://ethereum.org/developers/docs/accounts/",
+    "texts": [
+      "What stops someone replaying your Ethereum payment?",
+      "A signed transaction can travel across thousands of computers, but copying its message must never create another payment, so Ethereum gives ordinary accounts a transaction counter called a nonce.",
+      "Each transaction includes that counter, and the network checks the expected value before execution, preventing the same signed instruction from repeatedly spending an account's balance on that same chain.",
+      "This also establishes an order: a transaction carrying a later nonce may wait while an earlier one remains unresolved, even when the later transaction offers a much higher fee.",
+      "The counter is public information, not a password, and understanding it explains why a wallet can show pending transactions without your funds having disappeared into some mysterious digital hole.",
+      "If one tiny number controls transaction order, what else is your wallet quietly managing for you?"
+    ],
+    "queries": ["ethereum computer network", "digital message network", "computer code numbers", "queue people waiting", "person checking smartphone", "computer network server"]
+  },
+  {
+    "topic": "Why Ethereum burns the base fee instead of paying it to validators",
+    "title": "Why Ethereum Destroys Part of Every Gas Fee #shorts",
+    "card_title": "THE BURNED BASE FEE",
+    "topic_label": "ETHEREUM GAS",
+    "reference": "https://eips.ethereum.org/EIPS/eip-1559",
+    "texts": [
+      "Why does Ethereum deliberately destroy transaction fees?",
+      "When an Ethereum transaction is included, part of its execution fee follows a rule that surprises newcomers: the base fee is burned rather than handed to the block's validator.",
+      "That base fee adjusts according to demand for block space, rising when blocks exceed their target usage and falling when they use less, instead of remaining permanently fixed forever.",
+      "A separate priority fee can reward the validator, while your maximum fee setting limits what you authorize, so the wallet's displayed limit is not automatically the amount ultimately charged.",
+      "Burning removes that portion of ether from circulation, but it does not guarantee that total supply always falls, because new issuance and changing network activity also affect the balance.",
+      "When a network burns its own fees, are you watching a payment system or resource allocation?"
+    ],
+    "queries": ["ethereum digital coin", "computer transaction code", "busy city traffic", "computer financial dashboard", "digital numbers screen", "network cables data center"]
+  },
+  {
+    "topic": "Why a reverted Ethereum transaction can still consume gas",
+    "title": "Your Ethereum Transaction Failed. Why Was Gas Charged? #shorts",
+    "card_title": "FAILED BUT NOT FREE",
+    "topic_label": "SMART CONTRACTS",
+    "reference": "https://ethereum.org/developers/docs/evm/",
+    "texts": [
+      "Your transaction failed, so why pay gas?",
+      "Imagine asking Ethereum to execute a contract that starts working, checks several conditions, and then rejects the operation, leaving you staring at a failure message alongside a real fee.",
+      "The network still performed computation before that failure, and gas measures that work, so reversing a transaction's intended state changes does not erase the resources already spent processing it.",
+      "For a reverted top level transaction, the intended contract changes roll back, but its gas charge and the sender's transaction counter are handled separately under the network's execution rules.",
+      "That distinction helps protect shared computers from unlimited free work, while wallet simulations can sometimes reveal likely failures beforehand, although changing blockchain conditions mean simulations cannot guarantee successful execution.",
+      "If computation happened before the failure, should a shared network pretend that work never took place?"
+    ],
+    "queries": ["computer error screen", "programmer computer code", "data center computers", "digital code programming", "person smartphone screen", "server room technology"]
+  },
+  {
+    "topic": "How ERC20 token allowances differ from sending tokens",
+    "title": "A Token Approval Is Permission, Not a Transfer #shorts",
+    "card_title": "THE TOKEN PERMISSION",
+    "topic_label": "TOKEN ALLOWANCES",
+    "reference": "https://eips.ethereum.org/EIPS/eip-20",
+    "texts": [
+      "Did you send tokens, or grant permission?",
+      "A token approval can look like another wallet confirmation, but its purpose differs from an ordinary transfer: it authorizes a specified spender to move tokens within an allowed amount.",
+      "Under the common ERC twenty interface, an allowance records that permission, and a separate transfer function lets the approved spender act later, subject to the token contract's actual rules.",
+      "This is why an approval may remain after you close a website, since the permission lives in blockchain state rather than inside the browser tab that originally requested it.",
+      "An approval does not hand over your private key, yet it can still grant meaningful control over a particular token balance, making the spender and authorized amount essential context.",
+      "When a wallet asks for approval, can you identify who receives permission and what it covers?"
+    ],
+    "queries": ["smartphone security permission", "digital signature document", "computer blockchain code", "browser laptop closing", "digital lock security", "person reviewing phone"]
+  },
+  {
+    "topic": "Why smart contracts need oracles for information outside the blockchain",
+    "title": "Why a Smart Contract Cannot Just Check the Weather #shorts",
+    "card_title": "THE ORACLE PROBLEM",
+    "topic_label": "BLOCKCHAIN ORACLES",
+    "reference": "https://ethereum.org/developers/docs/oracles/",
+    "texts": [
+      "Why can't a smart contract check weather?",
+      "A weather application can ask an internet server whether rain is falling, but a blockchain contract cannot simply depend on every computer receiving a different answer from changing websites.",
+      "Those computers must reproduce the same state changes from the same inputs, so external facts need an agreed representation on the chain before contract logic can reliably use them.",
+      "An oracle supplies that bridge by collecting information outside the blockchain and delivering data through transactions or other supported mechanisms, giving the contract a defined input it can process.",
+      "The difficult part is trust: recording a report on a blockchain does not automatically make the original measurement accurate, and different oracle designs use different sources and verification methods.",
+      "If a contract is only as useful as its inputs, who verifies the world feeding it?"
+    ],
+    "queries": ["rain weather station", "weather application phone", "computer server network", "satellite weather data", "scientist measuring instrument", "data center network"]
+  },
+  {
+    "topic": "How optimistic rollups use a challenge period to check execution claims",
+    "title": "Why Some Ethereum Withdrawals Have a Waiting Period #shorts",
+    "card_title": "THE CHALLENGE WINDOW",
+    "topic_label": "OPTIMISTIC ROLLUPS",
+    "reference": "https://ethereum.org/developers/docs/scaling/optimistic-rollups/",
+    "texts": [
+      "Why can a blockchain withdrawal require waiting?",
+      "An optimistic rollup handles transactions outside Ethereum's main execution layer and submits information back to it, allowing many operations to share settlement costs instead of each repeating every step.",
+      "Its results are accepted optimistically under the protocol's rules, but a challenge window gives participants an opportunity to dispute an incorrect execution claim using a fraud proving mechanism.",
+      "That checking period explains why certain withdrawals through a rollup's standard bridge are delayed, even though using the rollup itself can feel fast and responsive during ordinary everyday transactions.",
+      "Different systems and withdrawal routes have different assumptions, so a faster alternative can involve additional providers or risks rather than magically eliminating the verification problem that created the delay.",
+      "When a withdrawal feels slow, is the system wasting time or leaving room to challenge mistakes?"
+    ],
+    "queries": ["clock computer technology", "network data transmission", "programmer checking code", "person waiting phone", "digital bridge network", "computer server clock"]
+  },
+  {
+    "topic": "How Bitcoin transaction locktime sets an earliest inclusion condition",
+    "title": "Bitcoin Transactions Can Carry an Alarm Clock #shorts",
+    "card_title": "BITCOIN'S TIME LOCK",
+    "topic_label": "BITCOIN LOCKTIME",
+    "reference": "https://developer.bitcoin.org/devguide/transactions.html",
+    "texts": [
+      "Can Bitcoin tell a payment to wait?",
+      "A Bitcoin transaction can include a locktime condition, which acts less like a calendar reminder and more like a rule about when the network may first accept that transaction.",
+      "Depending on its value and the relevant transaction settings, that condition refers to a block height or a time threshold, letting software express restrictions without asking a bank manager.",
+      "It does not schedule guaranteed delivery at an exact second, because the transaction still needs to be broadcast, remain valid, and reach a miner willing to include it afterward.",
+      "Nor does an unsigned draft automatically freeze the money it references, since the underlying outputs and spending conditions still matter, making transaction locktime different from a universal vault lock.",
+      "If a payment becomes eligible tomorrow, what still has to happen before anyone can spend it?"
+    ],
+    "queries": ["bitcoin clock time", "digital clock programming", "blockchain computer numbers", "bitcoin network mining", "bank vault clock", "person checking time phone"]
+  },
+  {
+    "topic": "How Bitcoin multisignature spending can require two of three keys",
+    "title": "One Bitcoin Wallet Can Require Two Different Keys #shorts",
+    "card_title": "TWO KEYS TO SPEND",
+    "topic_label": "BITCOIN MULTISIG",
+    "reference": "https://developer.bitcoin.org/devguide/contracts.html",
+    "texts": [
+      "What if one stolen key wasn't enough?",
+      "Bitcoin can encode spending conditions that require multiple signatures, so control does not always rest with a single secret held on one device in one place by one person.",
+      "In a two of three arrangement, any two authorized keys can satisfy the signature requirement, allowing participants to distribute control while retaining a possible recovery path if one key disappears.",
+      "The blockchain evaluates the required signatures against the spending conditions, rather than phoning the people involved, so the policy must be built into how the funds can be spent.",
+      "This changes the failure model without eliminating it: losing enough keys, exposing multiple keys together, or misunderstanding the wallet setup can still create serious problems despite the additional signatures.",
+      "If control is shared across several keys, where does the real security of that arrangement live?"
+    ],
+    "queries": ["two keys security lock", "bitcoin hardware devices", "three people meeting table", "cryptographic code screen", "locked safe security", "multiple keys close up"]
+  },
+  {
+    "topic": "How Lightning payment channels update balances without a separate blockchain transaction for each payment",
+    "title": "Lightning Payments Move Without Mining Every Transfer #shorts",
+    "card_title": "INSIDE A PAYMENT CHANNEL",
+    "topic_label": "LIGHTNING NETWORK",
+    "reference": "https://docs.lightning.engineering/the-lightning-network/payment-channels/lifecycle-of-a-payment-channel",
+    "texts": [
+      "How can Bitcoin move without another block?",
+      "A Lightning payment channel begins with bitcoin committed under shared spending conditions, and its participants then exchange signed updates describing how the channel's balance is divided between them now.",
+      "Those updates can change the balance repeatedly without placing every individual payment into a new Bitcoin block, while the underlying channel remains anchored to enforceable transactions and protocol rules.",
+      "When a channel closes cooperatively, its final balance can be settled on the blockchain, and other closure paths handle disagreements under additional conditions rather than depending on friendly promises.",
+      "Available channel liquidity still constrains payments, and routing across a wider network introduces more mechanics, so faster transfers do not mean the system can move unlimited value without preparation.",
+      "If the final settlement stays enforceable, how much everyday activity really needs its own blockchain entry?"
+    ],
+    "queries": ["bitcoin lightning electricity", "two people digital payment", "network payment connections", "computer ledger account", "digital network routes", "bitcoin computer data center"]
+  },
+  {
+    "topic": "How Ethereum Name Service resolves readable names into blockchain addresses",
+    "title": "How a Name Like alice.eth Finds a Wallet #shorts",
+    "card_title": "NAMES INSTEAD OF HEX",
+    "topic_label": "ETHEREUM NAMES",
+    "reference": "https://docs.ens.domains/learn/protocol/",
+    "texts": [
+      "Why copy forty characters instead of names?",
+      "An Ethereum address is useful to computers but awkward for humans, which is why the Ethereum Name Service lets readable names point to records that applications can resolve when needed.",
+      "A name such as alice dot eth is not itself a secret key or a guarantee of identity, but a readable identifier associated with information through the naming system.",
+      "A compatible application looks up the relevant record and obtains an address, separating the name you recognize from the long hexadecimal value that an underlying blockchain transaction actually uses.",
+      "That convenience does not make spelling irrelevant or freeze the destination forever, since similar looking names and changed records still require attention when someone interprets what a name represents.",
+      "When a familiar name replaces a complicated address, what information are you trusting the lookup to return?"
+    ],
+    "queries": ["computer address code", "typing name keyboard", "digital identity technology", "computer database search", "person checking spelling laptop", "smartphone digital wallet"]
+  }
+]

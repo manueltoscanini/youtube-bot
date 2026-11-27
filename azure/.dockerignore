@@ -1,0 +1,7 @@
+.env*
+**/.env*
+**/*.pickle
+**/client_secret*
+**/credentials/**
+**/__pycache__/**
+**/*.log

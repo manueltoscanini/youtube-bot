@@ -1,0 +1,84 @@
+# ==============================================================================
+# youtube-bot — Allowlist .gitignore (solo el ciclo activo, sin secretos ni media)
+# ==============================================================================
+
+# Ignorar todo por defecto (protege .env, tokens, builds, videos locales y scripts legacy)
+*
+
+# Archivos raíz del ciclo activo
+!.gitignore
+!.env.example
+!README.md
+!autopilot_daily.py
+!auto_director_pro.py
+!auth_channel.py
+
+# Tests del ciclo activo
+!test_autopilot.py
+!test_autopilot_queue.py
+!test_auto_director_captions.py
+!test_auto_director_outro.py
+!test_azure_bootstrap.py
+!test_crypto10_trial.py
+!test_viral_intel.py
+
+# Documentación y diagrama de arquitectura
+!docs/
+!docs/architecture.png
+
+# Módulo autopilot/
+!autopilot/
+!autopilot/*.py
+
+# Módulo viral_intel/ (código + fuentes de competidores, sin estado runtime)
+!viral_intel/
+!viral_intel/*.py
+!viral_intel/README.md
+!viral_intel/niches/
+!viral_intel/niches/cosmobite/
+!viral_intel/niches/cosmobite/sources.json
+!viral_intel/niches/mythosbite/
+!viral_intel/niches/mythosbite/sources.json
+!viral_intel/niches/cryptobite/
+!viral_intel/niches/cryptobite/sources.json
+
+# Fórmulas de hooks
+!hook-formulas-1.0.0/
+!hook-formulas-1.0.0/SKILL.md
+
+# Infraestructura Azure (sin .validation/ ni caches)
+!azure/
+!azure/*.py
+!azure/*.bicep
+!azure/*.bicepparam
+!azure/Dockerfile
+!azure/.dockerignore
+!azure/requirements.txt
+!azure/README.md
+!azure/crypto10_storyboards.json
+
+# Outros de branding necesarios para el render (sin tokens, assets ni videos generados)
+!channels/
+!channels/cosmobite/
+!channels/cosmobite/branding/
+!channels/cosmobite/branding/outro_subscribe_4s.mp4
+!channels/mythosbite/
+!channels/mythosbite/branding/
+!channels/mythosbite/branding/outro_subscribe_4s.mp4
+!channels/cryptobite/
+!channels/cryptobite/branding/
+!channels/cryptobite/branding/outro_subscribe_4s.mp4
+
+# Bloqueos de seguridad explícitos (nunca trackear aunque alguien los agregue)
+.env
+.env.*
+!.env.example
+*.pickle
+*client_secret*.json
+__pycache__/
+*.pyc
+.venv*/
+.autopilot-state/
+.autopilot-work/
+.azure-build*/
+azure/.validation/

@@ -1,0 +1,59 @@
+{
+  "channel": "cryptobite",
+  "niche": "Cryptocurrency, Bitcoin, macro finance, market psychology, wealth mechanics (English YouTube Shorts)",
+  "language": "en",
+  "daily_analyze_target": 3,
+  "daily_ideas_target": 6,
+  "min_outlier_score": 2.5,
+  "max_duration_seconds": 90,
+  "sources": [
+    {
+      "platform": "youtube_shorts",
+      "label": "Coin Bureau",
+      "focus": "Crypto fundamentals, Bitcoin & macro finance",
+      "url": "https://www.youtube.com/@CoinBureau/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Whiteboard Crypto",
+      "focus": "Timeless blockchain, DeFi & Bitcoin explainers",
+      "url": "https://www.youtube.com/@WhiteboardCrypto/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Humphrey Yang",
+      "focus": "Money psychology, macroeconomics & investing hooks",
+      "url": "https://www.youtube.com/@humphrey/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Andrei Jikh",
+      "focus": "Behavioral finance, wealth mindset & Bitcoin",
+      "url": "https://www.youtube.com/@AndreiJikh/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Graham Stephan",
+      "focus": "Personal finance, macroeconomics, Bitcoin & wealth habits",
+      "url": "https://www.youtube.com/@GrahamStephan/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Altcoin Daily",
+      "focus": "Bitcoin narratives and retail market psychology",
+      "url": "https://www.youtube.com/@AltcoinDaily/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Virtual Bacon",
+      "focus": "Crypto market cycles and trader psychology",
+      "url": "https://www.youtube.com/@VirtualBacon/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "MagnatesMedia",
+      "focus": "Financial history, scandals & wealth stories",
+      "url": "https://www.youtube.com/@MagnatesMedia/shorts"
+    }
+  ]
+}

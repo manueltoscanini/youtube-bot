@@ -1,0 +1,59 @@
+{
+  "channel": "cosmobite",
+  "niche": "Deep space, astronomy, astrophysics, black holes, cosmic mysteries (English YouTube Shorts)",
+  "language": "en",
+  "daily_analyze_target": 3,
+  "daily_ideas_target": 6,
+  "min_outlier_score": 2.5,
+  "max_duration_seconds": 90,
+  "sources": [
+    {
+      "platform": "youtube_shorts",
+      "label": "AstroKobi",
+      "focus": "Viral space news, mini-moons, cosmic mysteries",
+      "url": "https://www.youtube.com/@AstroKobi/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Astrum",
+      "focus": "Solar system, exoplanets, NASA imagery",
+      "url": "https://www.youtube.com/@astrumspace/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Kosmo",
+      "focus": "Deep space scale, cosmic phenomena",
+      "url": "https://www.youtube.com/@Kosmo_off/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Veritasium",
+      "focus": "Viral physics, space paradoxes & curiosity hooks",
+      "url": "https://www.youtube.com/@veritasium/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "StarTalk",
+      "focus": "Astrophysics hooks & mind-bending questions",
+      "url": "https://www.youtube.com/@StarTalk/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "PBS Space Time",
+      "focus": "Black holes, relativity, quantum cosmos",
+      "url": "https://www.youtube.com/@PBSSpaceTime/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Dr. Becky",
+      "focus": "Astrophysicist breakdowns of space discoveries",
+      "url": "https://www.youtube.com/@DrBecky/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Kurzgesagt",
+      "focus": "High-retention cosmic scale & what-if science",
+      "url": "https://www.youtube.com/@kurzgesagt/shorts"
+    }
+  ]
+}

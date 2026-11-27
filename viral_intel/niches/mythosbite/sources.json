@@ -1,0 +1,53 @@
+{
+  "channel": "mythosbite",
+  "niche": "World mythology, ancient gods, legendary monsters, folklore, dark curses (English YouTube Shorts)",
+  "language": "en",
+  "daily_analyze_target": 3,
+  "daily_ideas_target": 6,
+  "min_outlier_score": 2.5,
+  "max_duration_seconds": 90,
+  "sources": [
+    {
+      "platform": "youtube_shorts",
+      "label": "See U in History / Mythology",
+      "focus": "Greek, Norse, Egyptian, Celtic gods and monsters",
+      "url": "https://www.youtube.com/@SeeUinHistory/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Mythology & Fiction Explained",
+      "focus": "Deep lore on mythological beings and artifacts",
+      "url": "https://www.youtube.com/@MythologyFictionExplained/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "History Bypass",
+      "focus": "Fast viral shorts on ancient history & mythology",
+      "url": "https://www.youtube.com/@HistoryBypass/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Jon Solo",
+      "focus": "Messed up origins of classic myths and legends",
+      "url": "https://www.youtube.com/@JonSolo/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Jake Doubleyoo",
+      "focus": "Greek, Norse, Mesopotamian mythology stories",
+      "url": "https://www.youtube.com/@JakeDoubleyoo/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Overly Sarcastic Productions",
+      "focus": "Fast mythological storytelling and pantheon lore",
+      "url": "https://www.youtube.com/@OverlySarcasticProductions/shorts"
+    },
+    {
+      "platform": "youtube_shorts",
+      "label": "Mythology Unleashed",
+      "focus": "Greek, Norse, Egyptian gods & monsters shorts",
+      "url": "https://www.youtube.com/@MythologyUnleashed/shorts"
+    }
+  ]
+}
