@@ -696,7 +696,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         subtitles.write(header + "".join(events))
 
 
-async def produce_short_pro(channel, topic, target_duration=50, do_upload=False, privacy="private"):
+async def produce_short_pro(channel, topic, target_duration=50, do_upload=False, privacy="private", scene1_duration=None, hook_audio_seconds=0.0, hook_audio_speed=1.0):
     channel_dir = os.path.join(BASE_DIR, "channels", channel)
     outro_path = os.path.join(channel_dir, "branding", "outro_subscribe_4s.mp4")
     if not os.path.isfile(outro_path):
@@ -805,28 +805,137 @@ async def produce_short_pro(channel, topic, target_duration=50, do_upload=False,
             print(f"      ⚠️ No se pudo obtener recurso para escena {s_num}")
 
     num_scenes = len(scene_assets)
-    cut_dur = dur / num_scenes
-    print(f"\n4️⃣ [Montaje] Ensamblando {num_scenes} escenas sincronizadas ({cut_dur:.2f}s c/u)...")
+    hook_delay = 0.0
+    hook_speed = max(0.5, min(2.0, float(hook_audio_speed or 1.0)))
+    if float(hook_audio_seconds or 0.0) > 0 and num_scenes > 0 and scene_assets[0][0] == "video":
+        try:
+            has_a = subprocess.check_output(
+                [
+                    "ffprobe", "-v", "error", "-select_streams", "a",
+                    "-show_entries", "stream=codec_type", "-of", "csv=p=0",
+                    scene_assets[0][1],
+                ],
+                text=True,
+            ).strip()
+            if has_a:
+                clip_eff_dur = 0.0
+                try:
+                    _cd_out = subprocess.check_output(
+                        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", scene_assets[0][1]],
+                        text=True,
+                    ).strip()
+                    clip_eff_dur = float(_cd_out) / hook_speed
+                except Exception:
+                    clip_eff_dur = 0.0
+                hook_delay = min(float(hook_audio_seconds), clip_eff_dur) if clip_eff_dur > 0 else float(hook_audio_seconds)
+                try:
+                    import struct, math
+                    raw_pcm = subprocess.check_output(
+                        [
+                            "ffmpeg", "-v", "error", "-i", scene_assets[0][1],
+                            "-af", "highpass=f=250,lowpass=f=3400,aresample=16000",
+                            "-ac", "1", "-f", "s16le", "-",
+                        ]
+                    )
+                    win = 4000  # 0.25s @ 16kHz
+                    dbs = []
+                    for pos in range(0, len(raw_pcm), 2 * win):
+                        chunk = raw_pcm[pos:pos + 2 * win]
+                        if len(chunk) < 200:
+                            continue
+                        samples = struct.unpack("<" + "h" * (len(chunk) // 2), chunk)
+                        rms = math.sqrt(sum(x * x for x in samples) / len(samples)) / 32768.0
+                        dbs.append(20.0 * math.log10(max(1e-6, rms)))
+                    if dbs:
+                        peak_db = max(dbs)
+                        thresh = max(-32.0, peak_db - 9.0)
+                        active = [idx for idx, db in enumerate(dbs) if db >= thresh]
+                        if active:
+                            speech_end = ((active[-1] + 1) * 0.25) / hook_speed
+                            hook_delay = max(2.5, min(clip_eff_dur or 8.0, speech_end + 0.15))
+                except Exception:
+                    pass
+                if scene1_duration is not None and float(scene1_duration) < hook_delay:
+                    scene1_duration = hook_delay
+                offset_ticks = int(round(hook_delay * 10_000_000))
+                for wb in word_boundaries:
+                    if "offset" in wb:
+                        wb["offset"] = int(wb["offset"]) + offset_ticks
+                dur = dur + hook_delay
+                print(f"🔊 [Audio Hook] Fin de habla detectado en {hook_delay:.2f}s ({hook_speed:.2f}x); narración arranca enseguida.", flush=True)
+        except Exception as exc:
+            print(f"   ⚠️ [Audio Hook] No se pudo aplicar audio nativo ({exc}); usando solo narración.", flush=True)
+            hook_delay = 0.0
+
+    if scene1_duration is not None and num_scenes > 1 and 0 < float(scene1_duration) < dur:
+        first_dur = float(scene1_duration)
+        rest_dur = (dur - first_dur) / (num_scenes - 1)
+        scene_durs = [first_dur] + [rest_dur] * (num_scenes - 1)
+        print(f"\n4️⃣ [Montaje] Ensamblando {num_scenes} escenas (Escena 1: {first_dur:.2f}s, Escenas 2-{num_scenes}: {rest_dur:.2f}s c/u)...")
+    else:
+        cut_dur = dur / num_scenes
+        scene_durs = [cut_dur] * num_scenes
+        print(f"\n4️⃣ [Montaje] Ensamblando {num_scenes} escenas sincronizadas ({cut_dur:.2f}s c/u)...")
 
     # 4. Construcción del Filter Complex
     inputs = []
     filter_parts = []
     concat_inputs = []
+    next_input_idx = 0
+
+    def _probe_clip_dur(path):
+        try:
+            out = subprocess.check_output(
+                [
+                    "ffprobe", "-v", "error",
+                    "-show_entries", "format=duration",
+                    "-of", "default=noprint_wrappers=1:nokey=1",
+                    path,
+                ],
+                text=True,
+            ).strip()
+            return float(out)
+        except Exception:
+            return 0.0
 
     for i in range(num_scenes):
         m_type, m_path = scene_assets[i]
+        seg_dur = scene_durs[i]
         if m_type == "video":
-            inputs.extend(["-stream_loop", "-1", "-i", m_path])
-            filter_parts.append(
-                f"[{i}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
-                f"setsar=1,fps=30,format=yuv420p,trim=0:{cut_dur:.2f},setpts=PTS-STARTPTS[v{i}];"
-            )
+            clip_dur = _probe_clip_dur(m_path) if i == 0 else 0.0
+            eff_clip_dur = (clip_dur / hook_speed) if (i == 0 and clip_dur > 0) else clip_dur
+            if i == 0 and 0.5 < eff_clip_dur < (seg_dur - 0.15):
+                # Ping-pong (boomerang): two independent decoders (0->5s forward + 5->3s reverse) to avoid split+reverse deadlock
+                idx_f = next_input_idx
+                idx_r = next_input_idx + 1
+                next_input_idx += 2
+                inputs.extend(["-i", m_path, "-i", m_path])
+                loop_extra = "" if (2.0 * clip_dur - 0.15) >= seg_dur else "loop=loop=-1:size=600:start=0,"
+                filter_parts.append(
+                    f"[{idx_f}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                    f"setsar=1,fps=30,format=yuv420p,setpts=PTS-STARTPTS[v{i}_f];"
+                    f"[{idx_r}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                    f"setsar=1,fps=30,format=yuv420p,reverse,trim=start=0.04,setpts=PTS-STARTPTS[v{i}_rb];"
+                    f"[v{i}_f][v{i}_rb]concat=n=2:v=1:a=0,{loop_extra}"
+                    f"trim=0:{seg_dur:.2f},setpts=PTS-STARTPTS[v{i}];"
+                )
+            else:
+                in_idx = next_input_idx
+                next_input_idx += 1
+                inputs.extend(["-stream_loop", "-1", "-i", m_path])
+                speed_v = f"setpts=PTS/{hook_speed:.4f}," if (i == 0 and abs(hook_speed - 1.0) > 1e-3) else ""
+                filter_parts.append(
+                    f"[{in_idx}:v]{speed_v}scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                    f"setsar=1,fps=30,format=yuv420p,trim=0:{seg_dur:.2f},setpts=PTS-STARTPTS[v{i}];"
+                )
         else:
-            inputs.extend(["-loop", "1", "-t", f"{cut_dur:.2f}", "-i", m_path])
+            in_idx = next_input_idx
+            next_input_idx += 1
+            inputs.extend(["-loop", "1", "-t", f"{seg_dur:.2f}", "-i", m_path])
             filter_parts.append(
-                f"[{i}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
-                f"zoompan=z='min(zoom+0.0016,1.25)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={int(cut_dur*30)}:s=1080x1920:fps=30,"
-                f"setsar=1,fps=30,format=yuv420p,trim=0:{cut_dur:.2f},setpts=PTS-STARTPTS[v{i}];"
+                f"[{in_idx}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                f"zoompan=z='min(zoom+0.0016,1.25)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={int(seg_dur*30)}:s=1080x1920:fps=30,"
+                f"setsar=1,fps=30,format=yuv420p,trim=0:{seg_dur:.2f},setpts=PTS-STARTPTS[v{i}];"
             )
         concat_inputs.append(f"[v{i}]")
 
@@ -840,16 +949,32 @@ async def produce_short_pro(channel, topic, target_duration=50, do_upload=False,
     write_caption_ass(captions_path, word_boundaries, dur, safe_title, storyboard["topic_label"], cfg["handle"], cfg["title_color"])
     escaped_captions = captions_path.replace("\\", "/").replace(":", "\\:")
     filter_parts.append(
-        f"gradients=s=1080x1920:r=30:d={dur}:c0=black@0:c1=black@0.72:"
-        "x0=0:y0=900:x1=0:y1=1920:speed=0,format=rgba[shade];"
+        f"gradients=s=1080x1920:r=30:d={dur}:c0=black@0:c1=black@0.38:"
+        "x0=0:y0=1320:x1=0:y1=1920:speed=0,format=rgba[shade];"
         f"[bg_dynamic][shade]overlay=shortest=1,ass=filename='{escaped_captions}'[final_v]"
     )
 
-    outro_index = num_scenes + 1
+    audio_index = next_input_idx
+    outro_index = next_input_idx + 1
+    if hook_delay > 0:
+        fade_d = min(0.30, hook_delay * 0.25)
+        fade_start = max(0.0, hook_delay - fade_d)
+        delay_ms = int(round((hook_delay + 0.10) * 1000))
+        speed_a = f"atempo={hook_speed:.4f}," if abs(hook_speed - 1.0) > 1e-3 else ""
+        audio_mix_filter = (
+            f"[0:a]aresample=48000,aformat=channel_layouts=stereo,{speed_a}atrim=0:{hook_delay:.2f},asetpts=PTS-STARTPTS,"
+            f"afade=t=out:st={fade_start:.2f}:d={fade_d:.2f}[hook_a];"
+            f"[{audio_index}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={delay_ms}|{delay_ms}[narr_a];"
+            f"[hook_a][narr_a]amix=inputs=2:duration=longest:normalize=0,apad,atrim=duration={dur},asetpts=PTS-STARTPTS[main_a];"
+        )
+    else:
+        audio_mix_filter = (
+            f"[{audio_index}:a]aresample=48000,aformat=channel_layouts=stereo,apad,"
+            f"atrim=duration={dur},asetpts=PTS-STARTPTS[main_a];"
+        )
     filter_parts.append(
         f";[final_v]fps=30,tpad=stop_mode=clone:stop_duration=1,trim=duration={dur},setpts=PTS-STARTPTS[main_v];"
-        f"[{num_scenes}:a]aresample=48000,aformat=channel_layouts=stereo,apad,"
-        f"atrim=duration={dur},asetpts=PTS-STARTPTS[main_a];"
+        f"{audio_mix_filter}"
         f"[{outro_index}:v]scale=1080:1920,setsar=1,fps=30,format=yuv420p,setpts=PTS-STARTPTS[outro_v];"
         f"[{outro_index}:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[outro_a];"
         "[main_v][main_a][outro_v][outro_a]concat=n=2:v=1:a=1[complete_v][complete_a]"

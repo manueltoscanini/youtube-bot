@@ -1,6 +1,9 @@
-# youtube-bot — Piloto Automático de YouTube Shorts
+# youtube-bot — Piloto Automático de YouTube Shorts (Azure + Google Flow)
 
-Sistema automatizado de punta a punta que investiga videos virales de cada nicho, desmonta sus fórmulas de retención, genera guiones, busca material visual en cascada, narra y renderiza YouTube Shorts en vertical (1080×1920) y los sube programados a **3 canales** (`@CosmoBite60`, `@MythosBite` y `@CryptoBite60`).
+Repositorio con los **dos pipelines automatizados** que producen, narran, renderizan en vertical (1080×1920) y programan YouTube Shorts en **3 canales** (`@CosmoBite60`, `@MythosBite` y `@CryptoBite60`):
+
+1. **Bot de Azure (Stock e Imágenes + IA de Guion):** corre todos los días en Azure Container Apps Job (`autopilot_daily.py` + `viral_intel/` + `auto_director_pro.py`), elige temas virales, redacta el diálogo y búsquedas visuales con Azure OpenAI (`gpt-5.4-mini`) y arma el video con imágenes/clips stock en cascada + Edge TTS + FFmpeg.
+2. **Bot de Google Flow con Playwright + IA (`flow_daily_factory.py` + `flow_hook_bot.py`):** automatiza Google Flow (Veo 3.1 Lite) mediante `gflow-cli` y Playwright sobre sesión local de Chrome para generar escenas iniciales animadas con IA (`cinematic`, `stickman_viral`, `fruit_viral`, `pixar_viral`), ensamblar Shorts completos o sincronizar hooks hacia Azure Blob (`sync-azure`).
 
 ![Arquitectura del ciclo diario de youtube-bot](docs/architecture.png)
 
@@ -101,18 +104,48 @@ flowchart LR
 
 ```text
 .
-├── autopilot_daily.py          # Orquestador diario (plan, import-local, check, reconcile, run)
-├── auto_director_pro.py        # Motor de guion, Edge TTS, cascada visual y render FFmpeg
-├── auth_channel.py             # Autorización OAuth local por canal de YouTube
-├── autopilot/                  # Política de horarios, routers LLM, Blob/Local state, puente viral y YouTube API
-├── viral_intel/                # Radar de competidores, extractor yt-dlp, desmontaje e ideador
-│   └── niches/*/sources.json   # Listas de canales competidores por nicho
-├── hook-formulas-1.0.0/        # Reglas y fórmulas de hooks para los primeros 3 segundos
-├── channels/*/branding/        # Outros de suscripción (4s) por canal
-├── azure/                      # Bicep (live.bicep / live.bicepparam), bootstrap.py, prepare_context.py y docs
-├── docs/architecture.png       # Diagrama visual del ciclo completo
-├── .env.example                # Plantilla de variables de entorno (sin secretos)
-└── test_*.py                   # Suite de pruebas unitarias
+├── autopilot_daily.py              # Orquestador diario Azure (plan, import-local, check, reconcile, run)
+├── auto_director_pro.py            # Motor de guion, Edge TTS, cascada visual (stock/imágenes) y FFmpeg
+├── flow_daily_factory.py           # Fábrica diaria local con Google Flow (Playwright + Veo 3.1 Lite)
+├── flow_hook_bot.py                # Cliente Flow/Playwright (hooks IA 5-8s, estilos virales y sync-azure)
+├── upload_today_flow_shorts.py     # Subida programada idempotente de lotes diarios generados con Flow
+├── generar_lote_15_flow.py         # Generador por lotes (5 días × 3 canales = 15 Shorts en Flow)
+├── run_flow_*_scheduled.ps1        # Tareas programadas de Windows para Flow (diario, cada 3 días y sync)
+├── auth_channel.py                 # Autorización OAuth local por canal de YouTube
+├── autopilot/                      # Política de horarios, routers LLM, Blob/Local state, puente viral y YouTube API
+├── viral_intel/                    # Radar de competidores, extractor yt-dlp, desmontaje e ideador
+│   └── niches/*/sources.json       # Listas de canales competidores por nicho
+├── hook-formulas-1.0.0/            # Reglas y fórmulas de hooks para los primeros 3 segundos
+├── channels/*/branding/            # Outros de suscripción (4s) por canal
+├── azure/                          # Bicep (live.bicep / live.bicepparam), bootstrap.py, prepare_context.py y docs
+├── docs/architecture.png           # Diagrama visual del ciclo completo
+├── .env.example                    # Plantilla de variables de entorno (sin secretos)
+└── test_*.py                       # Suite de pruebas unitarias (Azure + Flow)
+```
+
+---
+
+## Bot 2: Google Flow con Playwright + IA (`flow_daily_factory.py` / `flow_hook_bot.py`)
+
+Usa un entorno dedicado `.venv-flow` con `playwright` y `gflow-cli` sobre tu sesión autenticada de Chrome para generar clips con IA en **Google Flow (Veo 3.1 Lite)** e integrarlos con `auto_director_pro.py` y `viral_intel`:
+
+- **Fábrica diaria local (`flow_daily_factory.py`):** genera 1 Short diario por canal con Escena 1 de 5–8s creada con IA (`--hook-style cinematic | stickman_viral | fruit_viral | pixar_viral`) y el resto de escenas con el motor de `auto_director_pro.py`, guardando manifiestos idempotentes en `lotes_flow/` (ignorados en Git) para subir programado en horarios independientes de Azure (`18:30`, `19:00`, `19:30 UTC-3`).
+- **Sincronización con Azure (`flow_hook_bot.py sync-azure`):** genera hooks visuales con IA para las próximas ideas de `viral_intel` y los sube a Azure Blob Storage (`flow_hooks/<canal>/...`) para que el job diario de Azure los consuma automáticamente cuando están disponibles.
+- **Subida de lotes (`upload_today_flow_shorts.py` y `flow_daily_factory.py upload-month`):** programa en privado con `publishAt` respetando los turnos libres de cada canal sin duplicar videos.
+
+```powershell
+# Iniciar sesión en Google Flow con Chrome (Playwright)
+python flow_hook_bot.py login --browser chrome
+
+# Producir los 3 Shorts de hoy con escena inicial IA en Google Flow
+python flow_daily_factory.py run-today --channel all --model veo-lite --scene1-duration 5.0 --hook-style cinematic --max-credits 20
+
+# Sincronizar 1 hook IA por canal hacia el Blob del bot de Azure
+python flow_hook_bot.py sync-azure --channel all --per-channel 1 --model veo-lite --scene1-duration 7.0
+
+# Revisar estado o subir Shorts generados (modo simulación primero)
+python flow_daily_factory.py status
+python upload_today_flow_shorts.py --dry-run
 ```
 
 ---
@@ -133,7 +166,7 @@ python autopilot_daily.py plan
 .\.venv-autopilot\Scripts\python.exe -X utf8 -m viral_intel pipeline --channel cosmobite --top 3 --ideas 6
 
 # 5. Ejecutar pruebas unitarias
-.\.venv-autopilot\Scripts\python.exe -X utf8 -m unittest test_azure_bootstrap test_autopilot test_autopilot_queue test_auto_director_captions test_auto_director_outro test_viral_intel test_crypto10_trial -q
+.\.venv-autopilot\Scripts\python.exe -X utf8 -m unittest test_azure_bootstrap test_autopilot test_autopilot_queue test_auto_director_captions test_auto_director_outro test_viral_intel test_crypto10_trial test_flow_hooks_azure -q
 ```
 
 Para detalles de despliegue y operación en la nube (Azure Container Apps Job + Blob Storage + Managed Identity), ver [azure/README.md](azure/README.md).

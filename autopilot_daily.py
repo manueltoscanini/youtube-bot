@@ -90,6 +90,8 @@ def clean_confirmed(store, job, root):
         return
     cleanup_job(root, job)
     store.delete(f"pending/{job['id']}.mp4")
+    if job.get('flow_hook_blob'):
+        store.delete(job['flow_hook_blob'])
     job['cleaned'] = True
     store.save()
 
@@ -153,6 +155,10 @@ def run_daily(store, clients, renderer, root, topic_provider=None, batch_per_cha
     jobs = store.state['jobs']
     day = now_local().date().isoformat()
     failures = store.state.setdefault('channel_failures', {}).setdefault(day, {})
+    if batch_per_channel:
+        cleared = [ch for ch in clients if failures.pop(ch, None) is not None]
+        if cleared:
+            store.save()
     baseline_per_channel = {ch: daily_uploads(jobs, day, ch) for ch in clients}
     baseline_total = daily_uploads(jobs, day)
     per_channel_limit = (lambda ch: baseline_per_channel[ch] + batch_per_channel) if batch_per_channel else (lambda ch: DAILY_PER_CHANNEL)
@@ -456,6 +462,7 @@ def main(argv=None):
                         llm_client=router.client if use_azure else None,
                         top_outliers=int(os.environ.get('VIRAL_INTEL_TOP', '3')),
                         ideas_per_batch=int(os.environ.get('VIRAL_INTEL_IDEAS', str(default_ideas))),
+                        youtube_clients=clients,
                     )
                     LOG.info('Viral Intel topic provider enabled (top=%s, ideas=%s)',
                              topic_provider.top_outliers, topic_provider.ideas_per_batch)
@@ -468,7 +475,7 @@ def main(argv=None):
                     run_daily(
                         store,
                         clients,
-                        Renderer(SOURCE, root, router),
+                        Renderer(SOURCE, root, router, store=store),
                         root,
                         topic_provider=topic_provider,
                         batch_per_channel=batch_per_channel,

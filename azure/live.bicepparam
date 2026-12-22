@@ -3,8 +3,8 @@ using './live.bicep'
 param deployJob = true
 param enabled = true
 param command = 'run'
-param codeBlob = 'autopilot-20261127-viral-v2.tar.gz'
-param codeSha256 = 'c497d2776642b5656c55dc15fa4ed5d28c01b961a624f1be2a74807ad72f16f7'
+param codeBlob = 'autopilot-20261128-flow-hooks.tar.gz'
+param codeSha256 = 'fb05cc7da9e88caa7fe3d448afc0854b33b685051415e1b23505bf2567424e5d'
 param serviceSecrets = {
   openrouter: {
     env: 'OPENROUTER_API_KEY'

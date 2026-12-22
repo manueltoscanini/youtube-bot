@@ -143,6 +143,7 @@ class ViralTopicProvider:
         ideas_per_batch: int = 6,
         limit_per_source: int = 25,
         max_refreshes: int = 2,
+        youtube_clients: dict[str, Any] | None = None,
         scan_fn=None,
         analyze_fn=None,
         ideate_fn=None,
@@ -154,10 +155,39 @@ class ViralTopicProvider:
         self.ideas_per_batch = max(1, int(ideas_per_batch))
         self.limit_per_source = max(5, int(limit_per_source))
         self.max_refreshes = max(1, int(max_refreshes))
+        self.youtube_clients = youtube_clients or {}
         self._scan_fn = scan_fn
         self._analyze_fn = analyze_fn
         self._ideate_fn = ideate_fn
         self._refresh_counts: dict[str, int] = {}
+
+    def _enrich_outlier_via_youtube_api(self, channel: str, item: dict[str, Any]) -> dict[str, Any]:
+        """Enrich YouTube outlier metadata (full description, stats) via official YouTube Data API."""
+        vid = str(item.get("id") or "").strip()
+        yt = self.youtube_clients.get(channel)
+        if not vid or yt is None or item.get("platform") not in ("youtube", "youtube_shorts"):
+            return item
+        try:
+            resp = yt.service.videos().list(part="snippet,statistics", id=vid).execute()
+            rows = resp.get("items") or []
+            if not rows:
+                return item
+            snip = rows[0].get("snippet") or {}
+            stats = rows[0].get("statistics") or {}
+            enriched = dict(item)
+            if snip.get("title"):
+                enriched["title"] = snip["title"]
+            if snip.get("description"):
+                enriched["description"] = snip["description"][:1500]
+            if snip.get("channelTitle") and not enriched.get("creator"):
+                enriched["creator"] = snip["channelTitle"]
+            if stats.get("likeCount"):
+                enriched["likes"] = int(stats["likeCount"])
+            if stats.get("commentCount"):
+                enriched["comments"] = int(stats["commentCount"])
+            return enriched
+        except Exception:
+            return item
 
     def _queue_key(self, channel: str) -> str:
         return f"viral_intel/{channel}/ideas_queue.json"
@@ -172,7 +202,7 @@ class ViralTopicProvider:
 
     def _find_unused_index(self, queue: list[dict[str, Any]], known_titles: list[str]) -> tuple[int | None, bool]:
         dirty = False
-        candidates: list[tuple[float, int]] = []
+        candidates: list[tuple[int, float, int]] = []
         for idx, item in enumerate(queue):
             if item.get("used") or item.get("skipped_duplicate"):
                 continue
@@ -186,12 +216,13 @@ class ViralTopicProvider:
                 item["skipped_duplicate"] = True
                 dirty = True
                 continue
+            has_hook = 1 if str(item.get("flow_hook_blob") or "").strip() else 0
             score = float(item.get("estimated_viral_score") or 0)
-            candidates.append((score, idx))
+            candidates.append((has_hook, score, idx))
         if not candidates:
             return None, dirty
-        candidates.sort(key=lambda pair: pair[0], reverse=True)
-        return candidates[0][1], dirty
+        candidates.sort(key=lambda triple: (triple[0], triple[1]), reverse=True)
+        return candidates[0][2], dirty
 
     def refresh_channel(self, channel: str, known_titles: list[str]) -> int:
         """Scan competitors -> dissect top outliers with Azure AI -> enqueue fresh ideas."""
@@ -241,19 +272,20 @@ class ViralTopicProvider:
             if len(analyses) >= self.top_outliers:
                 break
             try:
+                enriched_item = self._enrich_outlier_via_youtube_api(channel, item)
                 LOG.info(
                     "viral_intel[%s]: analyzing outlier (%sx): %s",
                     channel,
-                    item.get("outlier_score"),
-                    item.get("url"),
+                    enriched_item.get("outlier_score"),
+                    enriched_item.get("url"),
                 )
                 analysis = analyze_fn(
-                    item["url"],
+                    enriched_item["url"],
                     channel=channel,
                     llm=client,
                     send_frames=False,
                     send_audio=False,
-                    outlier_meta=item,
+                    outlier_meta=enriched_item,
                     save=True,
                 )
                 analyses.append(analysis)

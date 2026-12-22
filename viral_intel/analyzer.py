@@ -208,13 +208,38 @@ def analyze_video(
         niche = channel
 
     need_video = bool(send_frames or send_audio or get_env("GROQ_API_KEY") or get_env("OPENAI_API_KEY"))
-    bundle = extract_bundle(
-        source,
-        max_frames=max_frames if send_frames else 0,
-        extract_audio=need_video,
-        cookies_from_browser=cookies_from_browser,
-        download_video=need_video,
-    )
+    try:
+        bundle = extract_bundle(
+            source,
+            max_frames=max_frames if send_frames else 0,
+            extract_audio=need_video,
+            cookies_from_browser=cookies_from_browser,
+            download_video=need_video,
+        )
+    except Exception as extract_err:
+        if not outlier_meta or not (outlier_meta.get("title") or outlier_meta.get("description")):
+            raise
+        bundle = {
+            "work_dir": None,
+            "video_path": None,
+            "audio_path": None,
+            "platform": outlier_meta.get("platform") or "youtube_shorts",
+            "info": {
+                "id": outlier_meta.get("id"),
+                "title": outlier_meta.get("title") or "",
+                "description": (outlier_meta.get("description") or "")[:1500],
+                "uploader": outlier_meta.get("creator") or outlier_meta.get("uploader") or "unknown",
+                "duration_seconds": outlier_meta.get("duration_seconds"),
+                "views": outlier_meta.get("views"),
+                "likes": outlier_meta.get("likes"),
+                "comments": outlier_meta.get("comments"),
+                "url": outlier_meta.get("url") or source,
+            },
+            "transcript_source": f"metadata_fallback ({type(extract_err).__name__})",
+            "transcript_segments": [],
+            "transcript_text": "",
+            "frames": [],
+        }
 
     client = llm or LLMClient()
     system, prompt = build_teardown_prompt(bundle, channel=channel, niche=niche, outlier_meta=outlier_meta)
@@ -272,7 +297,7 @@ def analyze_video(
         analysis["saved_md"] = str(md_path)
         mark_seen(channel, video_id=info.get("id"), url=info.get("url") or source, title=info.get("title"))
 
-    if not keep_work_dir:
+    if not keep_work_dir and bundle.get("work_dir"):
         import shutil
         shutil.rmtree(bundle["work_dir"], ignore_errors=True)
 

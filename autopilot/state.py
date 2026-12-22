@@ -89,6 +89,9 @@ class LocalStore:
         import shutil
         shutil.copyfile(self._path(key), path)
 
+    def exists(self, key):
+        return self._path(key).is_file()
+
     def delete(self, key):
         self.assert_owned()
         self._path(key).unlink(missing_ok=True)
@@ -168,6 +171,9 @@ class BlobStore:
     def get_file(self, key, path):
         with open(path, 'wb') as stream:
             self.container.get_blob_client(checked_key(key)).download_blob().readinto(stream)
+
+    def exists(self, key):
+        return bool(self.container.get_blob_client(checked_key(key)).exists())
 
     def delete(self, key):
         from azure.core.exceptions import ResourceNotFoundError

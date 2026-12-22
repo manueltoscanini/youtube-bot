@@ -221,11 +221,15 @@ def render_idea_with_bot(
     topic: str,
     *,
     target_duration: int = 50,
+    scene1_duration: float | None = None,
     llm: LLMClient | None = None,
     hook_clip: str | Path | None = None,
     hook_variant: int = 0,
     output_dir: str | Path | None = None,
     output_name: str | None = None,
+    hook_audio_seconds: float = 0.0,
+    hook_audio_speed: float = 1.0,
+    scene2_clip: str | Path | None = None,
 ) -> Path:
     """Invoke auto_director_pro.py locally (do_upload=False), with optional Azure routing and Scene 1 Higgsfield hook clip."""
     import io
@@ -253,6 +257,13 @@ def render_idea_with_bot(
         else:
             resolved_hook = clip_path
 
+    resolved_scene2: Path | None = None
+    if scene2_clip:
+        s2_path = Path(scene2_clip).expanduser().resolve()
+        if not s2_path.exists():
+            raise FileNotFoundError(f"Scene 2 clip not found: {s2_path}")
+        resolved_scene2 = s2_path
+
     def routed_open(request, *args, **kwargs):
         url = request.full_url if hasattr(request, "full_url") else str(request)
         if url == "https://openrouter.ai/api/v1/chat/completions" and client.provider == "azure":
@@ -272,26 +283,66 @@ def render_idea_with_bot(
                 temperature=float(payload.get("temperature", 0.5)),
                 max_tokens=max(4096, int(payload.get("max_tokens", 4096))),
             )
-            fake_resp = {"choices": [{"message": {"content": res["text"]}}]}
+            text_out = res["text"]
+            parsed_out = res.get("json")
+            for _fix in range(2):
+                if not (isinstance(parsed_out, dict) and isinstance(parsed_out.get("body"), str)):
+                    break
+                wc = len(parsed_out["body"].split())
+                if wc >= 100:
+                    break
+                fix_res = client.complete(
+                    f"{user_msg}\n\nSTRICT LENGTH REQUIREMENT: Your previous 'body' had only {wc} words, "
+                    "which fails validation (minimum is 100 words). Expand ONLY 'body' into 4 detailed, "
+                    "vivid sentences totaling AT LEAST 125 words (32-36 words per sentence). Return the complete JSON.",
+                    system=sys_msg,
+                    expect_json=True,
+                    temperature=0.55,
+                    max_tokens=4096,
+                )
+                text_out = fix_res["text"]
+                parsed_out = fix_res.get("json")
+            fake_resp = {"choices": [{"message": {"content": text_out}}]}
             return io.BytesIO(json.dumps(fake_resp).encode("utf-8"))
         return old_open(request, *args, **kwargs)
 
     async def hooked_fetch(s_num, s_type, s_query, assets_dir, fallback_vids, topic_arg, channel="cosmobite"):
         if s_num == 1 and resolved_hook is not None:
             return ("video", str(resolved_hook), f"Higgsfield Hook (var {hook_variant % 3})")
+        if s_num == 2 and resolved_scene2 is not None:
+            return ("video", str(resolved_scene2), "Flow Scene 2 Bridge")
         return await old_fetch(s_num, s_type, s_query, assets_dir, fallback_vids, topic_arg, channel=channel)
 
     urllib.request.urlopen = routed_open
     auto_director_pro.fetch_scene_asset_cascada = hooked_fetch
+    old_pitch = auto_director_pro.CHANNEL_CONFIG.get(channel, {}).get("voice_pitch")
+    old_voice = auto_director_pro.CHANNEL_CONFIG.get(channel, {}).get("voice")
+    if channel == "cryptobite":
+        if not old_pitch:
+            auto_director_pro.CHANNEL_CONFIG["cryptobite"]["voice_pitch"] = "+0Hz"
+        # Keep en-US-AndrewMultilingualNeural (en-US-AndrewNeural intermittently fails with 1006 on edge-tts)
     try:
         output = Path(
             asyncio.run(
-                auto_director_pro.produce_short_pro(channel, topic, target_duration, do_upload=False)
+                auto_director_pro.produce_short_pro(
+                    channel,
+                    topic,
+                    target_duration,
+                    do_upload=False,
+                    scene1_duration=scene1_duration,
+                    hook_audio_seconds=hook_audio_seconds,
+                    hook_audio_speed=hook_audio_speed,
+                )
             )
         )
     finally:
         urllib.request.urlopen = old_open
         auto_director_pro.fetch_scene_asset_cascada = old_fetch
+        if channel == "cryptobite":
+            if old_pitch is None:
+                auto_director_pro.CHANNEL_CONFIG["cryptobite"].pop("voice_pitch", None)
+            if old_voice is not None:
+                auto_director_pro.CHANNEL_CONFIG["cryptobite"]["voice"] = old_voice
         if temp_var_dir:
             shutil.rmtree(temp_var_dir, ignore_errors=True)
 

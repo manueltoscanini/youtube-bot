@@ -5,13 +5,30 @@
 # Ignorar todo por defecto (protege .env, tokens, builds, videos locales y scripts legacy)
 *
 
-# Archivos raíz del ciclo activo
+# Archivos raíz del ciclo activo (Azure + Stock/Imágenes)
 !.gitignore
 !.env.example
 !README.md
 !autopilot_daily.py
 !auto_director_pro.py
 !auth_channel.py
+
+# Bot de Google Flow con Playwright + IA (Veo 3.1 Lite / gflow-cli)
+!flow_daily_factory.py
+!flow_hook_bot.py
+!upload_today_flow_shorts.py
+!generar_lote_15_flow.py
+!run_flow_daily_scheduled.ps1
+!run_flow_fruit_3days_scheduled.ps1
+!run_flow_pixar_3days_scheduled.ps1
+!run_flow_stickman_3days_scheduled.ps1
+!run_flow_sync_scheduled.ps1
+!recordatorio_subida_mensual.ps1
+!conectar_flow.bat
+!correr_fabrica_flow_hoy.bat
+!generar_lote_15_flow.bat
+!subir_hooks_flow_azure.bat
+!subir_mensual_flow.bat
 
 # Tests del ciclo activo
 !test_autopilot.py
@@ -20,6 +37,7 @@
 !test_auto_director_outro.py
 !test_azure_bootstrap.py
 !test_crypto10_trial.py
+!test_flow_hooks_azure.py
 !test_viral_intel.py
 
 # Documentación y diagrama de arquitectura
@@ -33,6 +51,7 @@
 # Módulo viral_intel/ (código + fuentes de competidores, sin estado runtime)
 !viral_intel/
 !viral_intel/*.py
+viral_intel/upload_batch.py
 !viral_intel/README.md
 !viral_intel/niches/
 !viral_intel/niches/cosmobite/
@@ -81,4 +100,6 @@ __pycache__/
 .autopilot-state/
 .autopilot-work/
 .azure-build*/
+lotes_flow/
+lotes_higgsfield/
 azure/.validation/
